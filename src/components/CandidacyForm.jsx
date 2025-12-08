@@ -22,8 +22,8 @@ export default function CandidacyForm() {
     voters_id: loggedUser?.voters_id || "",
     firstname: loggedUser?.firstname || "",
     lastname: loggedUser?.lastname || "",
-    email: loggedUser?.email || "",
     department: loggedUser?.department || "",
+    email: loggedUser?.email || "",
     position: "",
     party: "",
     about_yourself: "",
@@ -107,8 +107,8 @@ export default function CandidacyForm() {
       voters_id: loggedUser?.voters_id || "",
       firstname: loggedUser?.firstname || "",
       lastname: loggedUser?.lastname || "",
-      email: loggedUser?.email || "",
       department: loggedUser?.department || "",
+      email: loggedUser?.email || "",
       position: "",
       party: "",
       about_yourself: "",
@@ -247,7 +247,7 @@ export default function CandidacyForm() {
           sendMail(emailData);
         }, 3000);
         setTimeout(() => {
-          navigate("student/homepage");
+          navigate("/student/homepage");
         }, 5000);
       } else {
         setTimeout(() => {

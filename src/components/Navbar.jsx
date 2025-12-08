@@ -32,7 +32,7 @@ export default function Navbar() {
         </a>
       </div>
       <div className="flex gap-4 items-center mr-4">
-        <div className="hidden md:inline text-sm">Hello, Edward</div>
+        <div className="hidden md:inline text-sm">Hello, Joshua</div>
         <div className="dropdown dropdown-end">
           <button className="btn btn-ghost btn-circle">
             <div className="indicator">
@@ -95,6 +95,14 @@ export default function Navbar() {
                 ))}
               </select>
             </li> */}
+            <li
+              className="mb-2"
+              onClick={() => {
+                navigate("/student/dashboard");
+              }}
+            >
+              <a>📊 Live Results</a>
+            </li>
             <li
               className="mb-2"
               onClick={() => {

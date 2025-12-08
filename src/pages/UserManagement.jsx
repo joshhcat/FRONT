@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { FaArrowLeft, FaCheckCircle, FaEye, FaPlus } from "react-icons/fa";
+import { FaArrowLeft, FaCheckCircle, FaEye, FaPlus, FaEyeSlash, FaKey } from "react-icons/fa";
 import Footer from "../components/Footer";
 import axios from "axios";
 import Loader from "../components/Loader";
@@ -9,9 +9,11 @@ export default function UserManagement() {
   const [isLoading, setIsLoading] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedAdmin, setSelectedAdmin] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
   const [adminData, setAdminData] = useState({
     admin_id: "",
-    password: "test",
+    password: "",
     fullname: "",
     email: "",
     departments: [],
@@ -22,9 +24,20 @@ export default function UserManagement() {
     admin_id: false,
     fullname: false,
     email: false,
-    departments: false, // Fixed typo
+    departments: false,
     position: false,
+    password: false,
   });
+
+  // Generate a random default password
+  const generateDefaultPassword = () => {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    let password = "";
+    for (let i = 0; i < 8; i++) {
+      password += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setAdminData((prev) => ({ ...prev, password }));
+  };
 
   const [responseMessage, setResponseMessage] = useState({
     message: "",
@@ -72,13 +85,11 @@ export default function UserManagement() {
     e.preventDefault();
     console.log(admin_url);
 
-    const requiredFields = [
-      "admin_id",
-      "fullname",
-      "email",
-      "departments",
-      "position",
-    ];
+    // For new admin, password is required; for update, it's optional
+    const requiredFields = selectedAdmin === null 
+      ? ["admin_id", "fullname", "email", "departments", "position", "password"]
+      : ["admin_id", "fullname", "email", "departments", "position"];
+    
     let newEmptyFields = { ...emptyFields };
     // Check if any required field is empty and mark it in the state
     requiredFields.forEach((field) => {
@@ -101,8 +112,9 @@ export default function UserManagement() {
           admin_id: false,
           fullname: false,
           email: false,
-          departments: false, // Fixed typo
+          departments: false,
           position: false,
+          password: false,
         });
       }, 5000);
 
@@ -111,8 +123,8 @@ export default function UserManagement() {
     try {
       setIsLoading(true);
       const response = await axios.post(
-        `http://localhost:3004/smart-vote/${admin_url}`, // Fix URL
-        adminData
+        `http://localhost:3004/smart-vote/${admin_url}`,
+        { ...adminData, sendEmail }
       );
       if (response.data.success === true) {
         setTimeout(() => {
@@ -123,13 +135,14 @@ export default function UserManagement() {
           });
           setAdminData({
             admin_id: "",
-            password: "test",
+            password: "",
             fullname: "",
             email: "",
             departments: [],
             position: "",
             added_by: "",
           });
+          setSendEmail(true);
         }, 3000);
         // Set a timeout to remove the responseMessage after 5 seconds
         setTimeout(() => {
@@ -216,13 +229,14 @@ export default function UserManagement() {
               setSelectedAdmin(null);
               setAdminData({
                 admin_id: "",
-                password: "test",
+                password: "",
                 fullname: "",
                 email: "",
                 departments: [],
                 position: "",
                 added_by: "",
               });
+              setSendEmail(true);
             }}
           >
             <FaArrowLeft /> Go Back
@@ -293,6 +307,7 @@ export default function UserManagement() {
                   value={adminData.admin_id}
                   placeholder="Admin ID"
                   onChange={handleChanges}
+                  disabled={selectedAdmin !== null}
                 />
               </div>
 
@@ -310,6 +325,60 @@ export default function UserManagement() {
                 />
               </div>
             </div>
+            
+            {/* Password Field - Only shown when creating new admin */}
+            {selectedAdmin === null && (
+              <div className="mb-4">
+                <label htmlFor="">Password</label>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      className={`input input-bordered w-full pr-10 ${
+                        emptyFields.password ? "input-error" : ""
+                      }`}
+                      name="password"
+                      value={adminData.password}
+                      placeholder="Enter password or generate"
+                      onChange={handleChanges}
+                    />
+                    <button
+                      type="button"
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                      onClick={() => setShowPassword(!showPassword)}
+                    >
+                      {showPassword ? <FaEyeSlash /> : <FaEye />}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-primary"
+                    onClick={generateDefaultPassword}
+                    title="Generate Default Password"
+                  >
+                    <FaKey /> Generate
+                  </button>
+                </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  Click "Generate" to create a random default password
+                </p>
+              </div>
+            )}
+
+            {/* Send Email Checkbox */}
+            {selectedAdmin === null && (
+              <div className="mb-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="checkbox checkbox-primary"
+                    checked={sendEmail}
+                    onChange={(e) => setSendEmail(e.target.checked)}
+                  />
+                  <span>Send login credentials to admin's email</span>
+                </label>
+              </div>
+            )}
             <h1 className="mb-2">Select Departments</h1>
             <div
               className={`w-full border p-4 space-y-6 rounded ${

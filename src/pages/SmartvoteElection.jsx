@@ -38,8 +38,35 @@ export default function SmartvoteElection() {
     type: "",
   }); // {message, type}
 
-  const dept = tabActive == "tab1" ? "SSG" : "BSIT";
   const studentData = JSON.parse(localStorage.getItem("UserData"));
+  
+  // Determine which elections the student can participate in based on department
+  const studentDept = studentData?.department?.toUpperCase() || "";
+  
+  // Get available elections for this student
+  const getAvailableElections = () => {
+    const elections = [{ id: "SSG", label: "SSG Election" }]; // SSG is for all students
+    
+    // Add department-specific elections
+    if (["BSIT", "CCS"].includes(studentDept)) {
+      elections.push({ id: "BSIT", label: "BSIT Election" });
+    }
+    if (["BSA", "CBA"].includes(studentDept)) {
+      elections.push({ id: "BSA", label: "BSA Election" });
+    }
+    if (["BEED", "CTE"].includes(studentDept)) {
+      elections.push({ id: "BEED", label: "BEED Election" });
+    }
+    if (["CRIMINOLOGY", "CRIM", "CJE"].includes(studentDept)) {
+      elections.push({ id: "CRIMINOLOGY", label: "CRIMINOLOGY Election" });
+    }
+    
+    return elections;
+  };
+  
+  const availableElections = getAvailableElections();
+  const tabIndex = parseInt(tabActive.replace("tab", "")) - 1;
+  const dept = availableElections[tabIndex]?.id || "SSG";
 
   const [votersData, setVotersData] = useState({
     student_id: studentData?.student_id,
@@ -199,29 +226,31 @@ export default function SmartvoteElection() {
     seconds: 0,
   });
 
-  const data = [
-    {
-      adminId: "test1",
-      adminPassword: "testpass",
-      closeFileDate: "2025-09-18T16:59",
-      department: "SSG",
-      filingStatus: "open",
-    },
-    {
-      adminId: "test1",
-      adminPassword: "testpass",
-      closeFileDate: "2025-09-18T16:40",
-      department: "BSIT",
-      filingStatus: "open",
-    },
-  ];
+  const [electionData, setElectionData] = useState(null);
+  const [electionStatus, setElectionStatus] = useState("CLOSED");
 
-  const getCloseElectionDate =
-    tabActive == "tab1" ? data[0]?.closeFileDate : data[1]?.closeFileDate;
-  const getFilingStatus =
-    tabActive == "tab1" ? data[0]?.filingStatus : data[1]?.filingStatus;
+  // Fetch election schedule from backend
+  const getElectionSchedule = async () => {
+    try {
+      const response = await axios.post(
+        `http://localhost:3004/smart-vote/get-election-schedule/${dept}`
+      );
+      if (response.data.success === true) {
+        setElectionData(response.data.data[0]);
+        setElectionStatus(response.data.data[0]?.status || "CLOSED");
+      }
+    } catch (error) {
+      console.error("Error fetching election schedule:", error);
+      setElectionStatus("CLOSED");
+    }
+  };
 
-  const closeDate = getCloseElectionDate;
+  useEffect(() => {
+    getElectionSchedule();
+  }, [dept, tabActive]);
+
+  const closeDate = electionData?.close_date;
+  const getFilingStatus = electionStatus === "OPEN" ? "open" : "closed";
 
   useEffect(() => {
     // if (!candidacyOpened || !closeDate) return;
@@ -410,15 +439,28 @@ export default function SmartvoteElection() {
         <h1 className="text-2xl text-gray-600 font-bold">
           Verifying Facial Recognition
         </h1>
-        <div className="relative w-[640px] h-[480px]">
+        <p className="text-sm text-gray-500">{status}</p>
+        <div className="relative w-[640px] h-[480px] bg-black">
           <Webcam
             audio={false}
             ref={webcamRef}
             screenshotFormat="image/jpeg"
             width={640}
             height={480}
-            videoConstraints={{ facingMode: "user" }}
+            videoConstraints={{ 
+              facingMode: "user",
+              width: 640,
+              height: 480
+            }}
             className="rounded shadow"
+            onUserMedia={() => {
+              console.log("Camera started successfully");
+              setStatus("Camera ready ✅ - Looking for your face...");
+            }}
+            onUserMediaError={(err) => {
+              console.error("Camera error:", err);
+              setStatus("❌ Camera error: " + err.message);
+            }}
           />
           <canvas
             ref={canvasRef}
@@ -427,6 +469,12 @@ export default function SmartvoteElection() {
             className="absolute top-0 left-0 z-10"
           />
         </div>
+        <button
+          className="btn btn-outline btn-sm"
+          onClick={() => setOpenCam(false)}
+        >
+          Cancel
+        </button>
       </div>
     );
   }
@@ -475,22 +523,17 @@ export default function SmartvoteElection() {
       )}
       <div className="px-6 md:px-20 py-8 flex flex-col justify-center">
         <div className="">
+          {availableElections.map((election, index) => (
           <button
+              key={election.id}
             className={`btn border-0 rounded-none border-b-0 border-red-400 tracking-wider ${
-              tabActive === "tab1" ? "btn-active border-1" : ""
+                tabActive === `tab${index + 1}` ? "btn-active border-1" : ""
             }`}
-            onClick={() => handleTabClick("tab1")}
+              onClick={() => handleTabClick(`tab${index + 1}`)}
           >
-            SSG Election
+              {election.label}
           </button>
-          <button
-            className={`btn border-0 rounded-none border-b-0 border-red-400 tracking-wider ${
-              tabActive === "tab2" ? "btn-active border-1" : ""
-            }`}
-            onClick={() => handleTabClick("tab2")}
-          >
-            BSIT Election
-          </button>
+          ))}
         </div>
         {getFilingStatus != "open" ? (
           <div className="h-96 border border-gray-500 flex justify-center items-center">

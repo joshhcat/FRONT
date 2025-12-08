@@ -8,6 +8,7 @@ import {
   FaFilter,
   FaRegCheckCircle,
   FaCheckCircle,
+  FaStop,
 } from "react-icons/fa";
 import CountDown from "../../components/CountDown";
 import OpenFiling from "../../components/OpenFiling";
@@ -44,7 +45,8 @@ export const SsgCandidacy = () => {
     seconds: 0,
   });
 
-  const data = JSON.parse(localStorage.getItem("candidacyData"));
+  const candidacyDataStr = localStorage.getItem("candidacyData");
+  const data = candidacyDataStr && candidacyDataStr !== "undefined" ? JSON.parse(candidacyDataStr) : null; 
   const closeDate = data?.close_date;
   useEffect(() => {
     if (data && data.status === "OPEN") {
@@ -271,6 +273,68 @@ export const SsgCandidacy = () => {
     }
   };
 
+  //* Close Candidacy Filing
+  const handleCloseCandidacy = async () => {
+    const admin = JSON.parse(localStorage.getItem("AdminData"));
+    
+    // Format current date for MySQL
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    const formattedDate = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+
+    try {
+      setIsLoading(true);
+      const response = await axios.post(
+        "http://localhost:3004/smart-vote/update-candidacy",
+        {
+          candidacy_type: dept,
+          close_date: formattedDate,
+          status: "CLOSED",
+          opened_by: admin?.[0]?.admin_id || "",
+        }
+      );
+
+      if (response.data.success === true) {
+        // Update localStorage
+        const updatedData = { ...data, status: "CLOSED" };
+        localStorage.setItem("candidacyData", JSON.stringify(updatedData));
+        
+        setIsLoading(false);
+        setResponseMessage({
+          message: "Candidacy filing closed successfully!",
+          type: "success",
+        });
+        
+        // Refresh the page after a short delay
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      } else {
+        setIsLoading(false);
+        setResponseMessage({
+          message: response.data.message || "Failed to close candidacy",
+          type: "error",
+        });
+      }
+    } catch (error) {
+      console.error("Error closing candidacy:", error);
+      setIsLoading(false);
+      setResponseMessage({
+        message: "An error occurred while closing candidacy",
+        type: "error",
+      });
+    }
+    
+    setTimeout(() => {
+      setResponseMessage({ message: "", type: "" });
+    }, 5000);
+  };
+
   useEffect(() => {
     if (status && remarks.trim() !== "") {
       updateCandidate(); // Call updateCandidate only if remarks are not empty
@@ -301,7 +365,15 @@ export const SsgCandidacy = () => {
 
         {!showCandidacyForm && (
           <div className="flex flex-col mb-6 w-full">
-            <CountDown countdown={countdown} dept={dept} />
+            <div className="flex flex-col md:flex-row items-center justify-center gap-4 mb-4">
+              <CountDown countdown={countdown} dept={dept} />
+              <button
+                className="btn btn-error btn-sm"
+                onClick={handleCloseCandidacy}
+              >
+                <FaStop className="mr-1" /> Close Candidacy Filing
+              </button>
+            </div>
             {responseMessage.message && (
               <div className="flex justify-center px-4">
                 <div

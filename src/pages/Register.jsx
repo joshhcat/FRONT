@@ -18,6 +18,7 @@ export default function Register() {
     department: "",
     email: "",
     password: "",
+    facial_decriptor: "",
   });
 
   const handleChange = (e) => {
@@ -169,6 +170,7 @@ export default function Register() {
   };
 
   const face_db = JSON.parse(localStorage.getItem("face-db")) || [];
+  const facialDesc = face_db[0].descriptor.join(',');
   const handleRegister = async (e) => {
     e.preventDefault();
 
@@ -214,7 +216,7 @@ export default function Register() {
     try {
       const response = await axios.post(
         "http://localhost:3004/smart-vote/voters",
-        formData
+        {...formData, facial_decriptor: facialDesc}
       );
       if (response.data.success === true) {
         setResponseMessage({
@@ -229,6 +231,7 @@ export default function Register() {
           department: "",
           email: "",
           password: "",
+          facial_decriptor: "",
         });
       } else {
         localStorage.removeItem("face-db");
@@ -291,11 +294,10 @@ export default function Register() {
             {responseMessage.message && (
               <div className="flex justify-center mt-4 px-4">
                 <div
-                  className={`alert w-72 md:w-86 ${
-                    responseMessage.type === "success"
-                      ? "alert-success"
-                      : "alert-error"
-                  }`}
+                  className={`alert w-72 md:w-86 ${responseMessage.type === "success"
+                    ? "alert-success"
+                    : "alert-error"
+                    }`}
                 >
                   {responseMessage.type === "success" ? (
                     <FaCheckCircle />
@@ -316,68 +318,103 @@ export default function Register() {
                 <input
                   type="text"
                   placeholder="ID"
-                  className={`input input-bordered w-full ${
-                    emptyFields.student_id ? "input-error" : ""
-                  }`}
+                  className={`input input-bordered w-full ${emptyFields.student_id ? "input-error" : ""
+                    }`}
                   name="student_id"
                   value={formData.student_id || ""}
                   onChange={handleChange}
-                  // required
+                // required
                 />
                 <input
                   type="text"
                   placeholder="First Name"
-                  className={`input input-bordered w-full ${
-                    emptyFields.firstname ? "input-error" : ""
-                  }`}
+                  className={`input input-bordered w-full ${emptyFields.firstname ? "input-error" : ""
+                    }`}
                   name="firstname"
                   value={formData.firstname || ""}
                   onChange={handleChange}
-                  // required
+                // required
                 />
                 <input
                   type="text"
                   placeholder="Last Name"
-                  className={`input input-bordered w-full ${
-                    emptyFields.lastname ? "input-error" : ""
-                  }`}
+                  className={`input input-bordered w-full ${emptyFields.lastname ? "input-error" : ""
+                    }`}
                   name="lastname"
                   value={formData.lastname || ""}
                   onChange={handleChange}
-                  // required
+                // required
                 />
                 <input
                   type="text"
                   placeholder="Department"
-                  className={`input input-bordered w-full ${
-                    emptyFields.email ? "input-error" : ""
-                  }`}
+                  className={`input input-bordered w-full ${emptyFields.department ? "input-error" : ""
+                    }`}
                   name="department"
                   value={formData.department || ""}
                   onChange={handleChange}
-                  // required
+                // required
                 />
                 <input
                   type="text"
+                  placeholder="Course"
+                  className={`input input-bordered w-full ${emptyFields.course ? "input-error" : ""
+                    }`}
+                  name="course"
+                  value={formData.course || ""}
+                  onChange={handleChange}
+                // required
+                />
+                <select
+                  className={`select select-bordered w-full ${emptyFields.year ? "select-error" : ""
+                    }`}
+                  name="year"
+                  value={formData.year || ""}
+                  onChange={handleChange}
+                >
+                  <option value="" disabled>
+                    Select Year
+                  </option>
+                  <option value="1st Year">1st Year</option>
+                  <option value="2nd Year">2nd Year</option>
+                  <option value="3rd Year">3rd Year</option>
+                  <option value="4th Year">4th Year</option>
+                </select>
+
+                <select
+                  className={`select select-bordered w-full ${emptyFields.gender ? "select-error" : ""
+                    }`}
+                  name="gender"
+                  value={formData.gender || ""}
+                  onChange={handleChange}
+                >
+                  <option value="" disabled >
+                    Select Gender
+                  </option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+
+                <input
+                  type="text"
                   placeholder="Email"
-                  className={`input input-bordered w-full ${
-                    emptyFields.email ? "input-error" : ""
-                  }`}
+                  className={`input input-bordered w-full ${emptyFields.email ? "input-error" : ""
+                    }`}
                   name="email"
                   value={formData.email || ""}
                   onChange={handleChange}
-                  // required
+                // required
                 />
                 <input
                   type="password"
                   placeholder="Password"
-                  className={`input input-bordered w-full ${
-                    emptyFields.password ? "input-error" : ""
-                  }`}
+                  className={`input input-bordered w-full ${emptyFields.password ? "input-error" : ""
+                    }`}
                   name="password"
                   value={formData.password || ""}
                   onChange={handleChange}
-                  // required
+                // required
                 />
                 {/* <input
                   type="password"

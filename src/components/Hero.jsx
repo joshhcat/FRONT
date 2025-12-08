@@ -28,11 +28,14 @@ export default function Hero() {
 
         <div className="hero-content text-center">
           <div className="max-w-md">
-            <h1 className="text-5xl font-bold">Hello there</h1>
+            <h1 className="text-5xl font-bold">Hello there, 
+            </h1>
+            <h2 className="text-5xl font-bold"> Welcome to Smart Vote
+            </h2>
             <p className="py-6">
-              Provident cupiditate voluptatem et in. Quaerat fugiat ut assumenda
-              excepturi exercitationem quasi. In deleniti eaque aut repudiandae
-              et a id nisi.
+             The innovative online voting system designed to streamline and
+            secure the election process for our school community. With Smart
+            Vote, students can easily register as voters,
             </p>
             <div className="flex gap-4 justify-center">
               <button

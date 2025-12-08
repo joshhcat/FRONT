@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import "./App.css";
-import { use, useState } from "react";
+import { useState } from "react";
 import LoginForm from "./pages/LoginForm";
 import Register from "./pages/Register";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -10,13 +10,15 @@ import { FaBars } from "react-icons/fa";
 import { FaXmark } from "react-icons/fa6";
 import { BsitCandidacy } from "./pages/candidacy/BsitCandidacy";
 import { SsgElection } from "./pages/election/SsgElection";
-import StudentDashboard from "./pages/SmartvoteElection";
 import CandidacyHistory from "./components/CandidacyHistory";
 import Hero from "./components/Hero";
 import CandidacyForm from "./components/CandidacyForm";
 import SmartvoteElection from "./pages/SmartvoteElection";
 import UserManagement from "./pages/UserManagement";
 import ElectionReceipt from "./components/ElectionReceipt";
+import ElectionSchedule from "./pages/ElectionSchedule";
+import ElectionResults from "./pages/ElectionResults";
+import StudentDashboardLive from "./pages/StudentDashboard";
 
 function App() {
   const location = useLocation();
@@ -87,6 +89,8 @@ function App() {
           <Route path="/admin/candidacy/bsit" element={<BsitCandidacy />} />
           <Route path="/admin/election/ssg" element={<SsgElection />} />
           <Route path="/admin/user-management" element={<UserManagement />} />
+          <Route path="/admin/election-schedule" element={<ElectionSchedule />} />
+          <Route path="/admin/election-results" element={<ElectionResults />} />
           <Route
             path="/student/candidacy/history"
             element={<CandidacyHistory />}
@@ -99,6 +103,10 @@ function App() {
           <Route
             path="/student/election/history"
             element={<ElectionReceipt />}
+          />
+          <Route
+            path="/student/dashboard"
+            element={<StudentDashboardLive />}
           />
 
           {/* Add more routes here */}

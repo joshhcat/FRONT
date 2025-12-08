@@ -10,11 +10,14 @@ import {
   FaCheckCircle,
   FaChevronCircleRight,
   FaRegCheckCircle,
+  FaStop,
 } from "react-icons/fa";
 import CountDown from "../../components/CountDown";
 import OpenFiling from "../../components/OpenFiling";
-import { FaMessage, FaRegCircleXmark } from "react-icons/fa6";
+import { FaCircleXmark, FaMessage, FaRegCircleXmark } from "react-icons/fa6";
 import Footer from "../../components/Footer";
+import axios from "axios";
+import Loader from "../../components/Loader";
 
 const initialUsers = [
   {
@@ -71,7 +74,12 @@ const dept = "BSIT";
 export const BsitCandidacy = () => {
   const [showCandidacyForm, setShowCandidacyForm] = useState(true);
   const [candidacyOpened, setCandidacyOpened] = useState(false);
-  // const [closeDate, setCloseDate] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [candidates, setCandidates] = useState([]);
+  const [responseMessage, setResponseMessage] = useState({
+    message: "",
+    type: "",
+  });
 
   const [countdown, setCountdown] = useState({
     days: 0,
@@ -80,10 +88,12 @@ export const BsitCandidacy = () => {
     seconds: 0,
   });
 
-  const data = JSON.parse(localStorage.getItem("candidacyData"));
-  const closeDate = data?.closeFileDate;
+  const candidacyDataStr = localStorage.getItem("candidacyData");
+  const data = candidacyDataStr && candidacyDataStr !== "undefined" ? JSON.parse(candidacyDataStr) : null;
+  const closeDate = data?.close_date;
+  
   useEffect(() => {
-    if (data && data.filingStatus === "open") {
+    if (data && data.status === "OPEN") {
       setCandidacyOpened(true);
       setShowCandidacyForm(false);
     } else {
@@ -91,6 +101,84 @@ export const BsitCandidacy = () => {
       setShowCandidacyForm(true);
     }
   }, [data]);
+
+  //* Get Candidates
+  const getCandidate = async () => {
+    try {
+      const response = await axios.post(
+        `http://localhost:3004/smart-vote/get-candidates/${dept}`
+      );
+
+      if (response.data.success === true) {
+        setCandidates(response.data.data);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+  
+  useEffect(() => {
+    getCandidate();
+  }, []);
+
+  //* Close Candidacy Filing
+  const handleCloseCandidacy = async () => {
+    const admin = JSON.parse(localStorage.getItem("AdminData"));
+    
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    const formattedDate = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+
+    try {
+      setIsLoading(true);
+      const response = await axios.post(
+        "http://localhost:3004/smart-vote/update-candidacy",
+        {
+          candidacy_type: dept,
+          close_date: formattedDate,
+          status: "CLOSED",
+          opened_by: admin?.[0]?.admin_id || "",
+        }
+      );
+
+      if (response.data.success === true) {
+        const updatedData = { ...data, status: "CLOSED" };
+        localStorage.setItem("candidacyData", JSON.stringify(updatedData));
+        
+        setIsLoading(false);
+        setResponseMessage({
+          message: "Candidacy filing closed successfully!",
+          type: "success",
+        });
+        
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      } else {
+        setIsLoading(false);
+        setResponseMessage({
+          message: response.data.message || "Failed to close candidacy",
+          type: "error",
+        });
+      }
+    } catch (error) {
+      console.error("Error closing candidacy:", error);
+      setIsLoading(false);
+      setResponseMessage({
+        message: "An error occurred while closing candidacy",
+        type: "error",
+      });
+    }
+    
+    setTimeout(() => {
+      setResponseMessage({ message: "", type: "" });
+    }, 5000);
+  };
 
   // Update countdown every second
   useEffect(() => {
@@ -154,6 +242,14 @@ export const BsitCandidacy = () => {
 
   return (
     <div className="flex flex-col min-h-screen bg-base-200 overflow-auto">
+      {isLoading && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black opacity-75">
+          <div className="pointer-events-none">
+            <Loader />
+          </div>
+        </div>
+      )}
+
       <div className="flex-1 p-8">
         {/* Election Form */}
 
@@ -167,7 +263,34 @@ export const BsitCandidacy = () => {
 
         {!showCandidacyForm && (
           <div className="flex flex-col mb-6 w-full">
-            <CountDown countdown={countdown} dept={dept} />
+            <div className="flex flex-col md:flex-row items-center justify-center gap-4 mb-4">
+              <CountDown countdown={countdown} dept={dept} />
+              <button
+                className="btn btn-error btn-sm"
+                onClick={handleCloseCandidacy}
+              >
+                <FaStop className="mr-1" /> Close Candidacy Filing
+              </button>
+            </div>
+            
+            {responseMessage.message && (
+              <div className="flex justify-center px-4 mb-4">
+                <div
+                  className={`alert w-72 md:w-86 ${
+                    responseMessage.type === "success"
+                      ? "alert-success"
+                      : "alert-error"
+                  }`}
+                >
+                  {responseMessage.type === "success" ? (
+                    <FaCheckCircle />
+                  ) : (
+                    <FaCircleXmark />
+                  )}
+                  <span>{responseMessage.message}</span>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-2 mt-4">
               <div className="card w-full bg-base-100 card-xs shadow-sm ">

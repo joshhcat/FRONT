@@ -4,7 +4,7 @@ import Hero from "../components/Hero";
 import testImage from "../assets/unsplash.jpg";
 import Loader from "../components/Loader";
 import axios from "axios";
-import { FaCheckCircle } from "react-icons/fa";
+import { FaCheckCircle, FaEye, FaEyeSlash } from "react-icons/fa";
 import { FaCircleXmark } from "react-icons/fa6";
 
 export default function LoginForm() {
@@ -22,6 +22,19 @@ export default function LoginForm() {
     message: "",
     type: "",
   }); // {message, type}
+  
+  // Password update modal state
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [adminDataForUpdate, setAdminDataForUpdate] = useState(null);
+  const [passwordData, setPasswordData] = useState({
+    old_password: "",
+    new_password: "",
+    confirm_password: "",
+  });
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -29,6 +42,68 @@ export default function LoginForm() {
       ...prevData,
       [name]: value,
     }));
+  };
+
+  const handlePasswordChange = (e) => {
+    const { name, value } = e.target;
+    setPasswordData((prev) => ({ ...prev, [name]: value }));
+    setPasswordError("");
+  };
+
+  const handleUpdatePassword = async () => {
+    // Validate passwords
+    if (!passwordData.old_password || !passwordData.new_password || !passwordData.confirm_password) {
+      setPasswordError("All fields are required");
+      return;
+    }
+    if (passwordData.new_password !== passwordData.confirm_password) {
+      setPasswordError("New passwords do not match");
+      return;
+    }
+    if (passwordData.new_password.length < 6) {
+      setPasswordError("New password must be at least 6 characters");
+      return;
+    }
+    if (passwordData.old_password === passwordData.new_password) {
+      setPasswordError("New password must be different from old password");
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const response = await axios.post(
+        "http://localhost:3004/smart-vote/update-admin-password",
+        {
+          admin_id: adminDataForUpdate[0].admin_id,
+          old_password: passwordData.old_password,
+          new_password: passwordData.new_password,
+        }
+      );
+
+      if (response.data.success === true) {
+        setIsLoading(false);
+        setShowPasswordModal(false);
+        setResponseMessage({
+          message: "Password updated successfully! Please login with your new password.",
+          type: "success",
+        });
+        // Reset form
+        setLoginData({ student_id: "", password: "" });
+        setPasswordData({ old_password: "", new_password: "", confirm_password: "" });
+        setAdminDataForUpdate(null);
+        
+        setTimeout(() => {
+          setResponseMessage({ message: "", type: "" });
+        }, 5000);
+      } else {
+        setIsLoading(false);
+        setPasswordError(response.data.message || "Failed to update password");
+      }
+    } catch (error) {
+      console.error(error);
+      setIsLoading(false);
+      setPasswordError("An error occurred. Please try again.");
+    }
   };
 
   const handleAdminLogin = async (e) => {
@@ -48,6 +123,17 @@ export default function LoginForm() {
         }
       );
       if (response.data.success === true) {
+        const adminData = response.data.data;
+        
+        // Check if it's first login (is_first_login = 1) - show optional password change
+        if (adminData[0]?.is_first_login === 1) {
+          setIsLoading(false);
+          setAdminDataForUpdate(adminData);
+          setPasswordData((prev) => ({ ...prev, old_password: loginData.password }));
+          setShowPasswordModal(true);
+          return;
+        }
+        
         setTimeout(() => {
           setIsLoading(false);
           localStorage.setItem("AdminData", JSON.stringify(response.data.data));
@@ -75,6 +161,7 @@ export default function LoginForm() {
       }, 5000); // 5000 milliseconds = 5 seconds
     } catch (error) {
       console.error(error);
+      setIsLoading(false);
     }
     // Add admin login logic
   };
@@ -150,6 +237,118 @@ export default function LoginForm() {
           {/* Prevent interaction with content behind */}
           <div className="pointer-events-none">
             <Loader />
+          </div>
+        </div>
+      )}
+
+      {/* Password Update Modal - Optional */}
+      {showPasswordModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70">
+          <div className="bg-base-100 rounded-lg shadow-xl p-6 w-96 max-w-[90%]">
+            <h3 className="text-xl font-bold mb-4 text-center">Change Password?</h3>
+            <p className="text-sm text-gray-500 mb-4 text-center">
+              Would you like to change your default password? You can skip this and do it later.
+            </p>
+            
+            {passwordError && (
+              <div className="alert alert-error mb-4 py-2">
+                <FaCircleXmark />
+                <span className="text-sm">{passwordError}</span>
+              </div>
+            )}
+            
+            <div className="space-y-4">
+              <div className="relative">
+                <label className="label">
+                  <span className="label-text">Current Password</span>
+                </label>
+                <input
+                  type={showOldPassword ? "text" : "password"}
+                  name="old_password"
+                  value={passwordData.old_password}
+                  onChange={handlePasswordChange}
+                  className="input input-bordered w-full pr-10"
+                  placeholder="Enter current password"
+                />
+                <button
+                  type="button"
+                  className="absolute right-3 top-12 text-gray-500"
+                  onClick={() => setShowOldPassword(!showOldPassword)}
+                >
+                  {showOldPassword ? <FaEyeSlash /> : <FaEye />}
+                </button>
+              </div>
+              
+              <div className="relative">
+                <label className="label">
+                  <span className="label-text">New Password</span>
+                </label>
+                <input
+                  type={showNewPassword ? "text" : "password"}
+                  name="new_password"
+                  value={passwordData.new_password}
+                  onChange={handlePasswordChange}
+                  className="input input-bordered w-full pr-10"
+                  placeholder="Enter new password"
+                />
+                <button
+                  type="button"
+                  className="absolute right-3 top-12 text-gray-500"
+                  onClick={() => setShowNewPassword(!showNewPassword)}
+                >
+                  {showNewPassword ? <FaEyeSlash /> : <FaEye />}
+                </button>
+              </div>
+              
+              <div className="relative">
+                <label className="label">
+                  <span className="label-text">Confirm New Password</span>
+                </label>
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  name="confirm_password"
+                  value={passwordData.confirm_password}
+                  onChange={handlePasswordChange}
+                  className="input input-bordered w-full pr-10"
+                  placeholder="Confirm new password"
+                />
+                <button
+                  type="button"
+                  className="absolute right-3 top-12 text-gray-500"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
+                  {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+                </button>
+              </div>
+            </div>
+            
+            <div className="flex flex-col gap-2 mt-6">
+              <button
+                className="btn btn-primary w-full"
+                onClick={handleUpdatePassword}
+              >
+                Update Password
+              </button>
+              <button
+                className="btn btn-outline w-full"
+                onClick={() => {
+                  // Skip and continue to admin dashboard
+                  setShowPasswordModal(false);
+                  localStorage.setItem("AdminData", JSON.stringify(adminDataForUpdate));
+                  setResponseMessage({
+                    message: "Login successful!",
+                    type: "success",
+                  });
+                  setPasswordData({ old_password: "", new_password: "", confirm_password: "" });
+                  setPasswordError("");
+                  setTimeout(() => {
+                    navigate("/admin");
+                  }, 2000);
+                }}
+              >
+                Skip for Now
+              </button>
+            </div>
           </div>
         </div>
       )}

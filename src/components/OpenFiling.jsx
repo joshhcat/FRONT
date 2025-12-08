@@ -3,13 +3,14 @@ import Loader from "./Loader";
 import axios from "axios";
 
 const OpenFiling = ({ dept, setCandidacyOpened, setShowCandidacyForm }) => {
-  const admin = JSON.parse(localStorage.getItem("AdminData"));
+  const adminStr = localStorage.getItem("AdminData");
+  const admin = adminStr ? JSON.parse(adminStr) : null;
   const [candidacySchedule, setCandidacySchedule] = useState();
   const [formData, setFormData] = useState({
     close_date: "",
     candidacy_type: dept,
     status: "OPEN",
-    opened_by: admin[0]?.admin_id,
+    opened_by: admin?.[0]?.admin_id || "",
   });
   //
 
@@ -28,7 +29,7 @@ const OpenFiling = ({ dept, setCandidacyOpened, setShowCandidacyForm }) => {
         `http://localhost:3004/smart-vote/get-candidacy-schedule/${dept}`
       );
 
-      if (response.data.success === true) {
+      if (response.data.success === true && response.data.data?.[0]) {
         setCandidacySchedule(response.data.data[0]);
         localStorage.setItem(
           "candidacyData",
@@ -51,17 +52,40 @@ const OpenFiling = ({ dept, setCandidacyOpened, setShowCandidacyForm }) => {
     }
   }, [candidacySchedule]);
 
+  //* Format date for MySQL (YYYY-MM-DD HH:MM:SS)
+  const formatDateForMySQL = (date) => {
+    if (!date) return null;
+    const d = new Date(date);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    const seconds = String(d.getSeconds()).padStart(2, '0');
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  };
+
   //* Updated Candidacy
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!formData.close_date) {
+      alert("Please select a close date");
+      return;
+    }
+
     try {
+      const dataToSend = {
+        ...formData,
+        close_date: formatDateForMySQL(formData.close_date),
+      };
+      
       const response = await axios.post(
         "http://localhost:3004/smart-vote/update-candidacy",
-        formData
+        dataToSend
       );
       if (response.data.success === true) {
-        localStorage.setItem("candidacyData", JSON.stringify(formData));
+        localStorage.setItem("candidacyData", JSON.stringify(dataToSend));
         setTimeout(() => {
           setCandidacyOpened(true);
           setShowCandidacyForm(false);
